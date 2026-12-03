@@ -23,7 +23,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:singleLine="true"
-            android:text="Awais"
+            android:text="Awix"
             android:textColor="#FFFBBF24"
             android:textSize="16sp"
             android:textStyle="bold" />
@@ -49,6 +49,17 @@
                 android:contentDescription="UPI QR"
                 android:padding="6dp"
                 android:scaleType="fitCenter" />
+
+            <TextView
+                android:id="@+id/qr_placeholder"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:padding="12dp"
+                android:text="Tap to configure"
+                android:textColor="#FFFBBF24"
+                android:textSize="16sp"
+                android:textStyle="bold" />
         </FrameLayout>
 
         <TextView
@@ -57,9 +68,9 @@
             android:layout_height="34dp"
             android:gravity="center"
             android:singleLine="true"
-            android:text="Tap here to set up"
+            android:text="Tap to configure"
             android:textColor="#FFFFFFFF"
-            android:textSize="20sp"
+            android:textSize="18sp"
             android:textStyle="bold" />
 
         <LinearLayout

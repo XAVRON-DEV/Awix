@@ -62,7 +62,6 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private LinearLayout contentContainer;
     private TextView headerTitle;
-    private TextView headerActionBtn;
     private ImageView searchToggleBtn;
     private EditText searchBox;
 
@@ -156,18 +155,6 @@ public class MainActivity extends Activity {
         this.headerTitle.setTypeface(null, Typeface.BOLD);
         this.headerTitle.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
         bar.addView(this.headerTitle);
-
-        this.headerActionBtn = new TextView(this);
-        this.headerActionBtn.setTextSize(13);
-        this.headerActionBtn.setTypeface(null, Typeface.BOLD);
-        this.headerActionBtn.setPadding(dp(14), dp(8), dp(14), dp(8));
-        this.headerActionBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showSetupDialog();
-            }
-        });
-        bar.addView(this.headerActionBtn);
 
         this.searchToggleBtn = new ImageView(this);
         this.searchToggleBtn.setImageResource(R.drawable.ic_search);
@@ -290,18 +277,13 @@ public class MainActivity extends Activity {
     private void render() {
         int accent = ThemeStore.accent(this);
         int onAccent = ThemeStore.contrastOn(accent);
-        boolean configured = !this.prefs.getString("id", "").isEmpty();
 
         String[] titles = {"Awix", "Wallpapers", "Settings", "Customize"};
         this.headerTitle.setText(titles[this.activePage]);
 
         boolean onWidgets = this.activePage == 0;
-        this.headerActionBtn.setVisibility(onWidgets ? View.VISIBLE : View.GONE);
         this.searchToggleBtn.setVisibility(onWidgets ? View.VISIBLE : View.GONE);
         this.searchBox.setVisibility(onWidgets && this.searchVisible ? View.VISIBLE : View.GONE);
-        this.headerActionBtn.setText(configured ? "Edit UPI" : "Setup UPI");
-        this.headerActionBtn.setTextColor(onAccent);
-        this.headerActionBtn.setBackground(roundRect(accent, 20, 0));
 
         for (int i = 0; i < 3; i++) {
             boolean sel = i == this.activePage;
@@ -500,7 +482,7 @@ public class MainActivity extends Activity {
         boolean isPay = w.category.equals("Pay");
         boolean isAi = w.category.equals("Ai");
         String id = this.prefs.getString("id", "");
-        String name = this.prefs.getString("name", "Awais");
+        String name = this.prefs.getString("name", "Awix");
         boolean configured = !id.isEmpty();
 
         LinearLayout box = new LinearLayout(this);
@@ -517,7 +499,7 @@ public class MainActivity extends Activity {
 
         TextView sub = new TextView(this);
         if (isPay) {
-            sub.setText(configured ? id + " · " + name : "Configure your UPI ID before or after adding");
+            sub.setText(configured ? id + " · " + name : "Add to Home Screen, then tap widget to configure");
             sub.setTextColor(configured ? MUTED : accent);
         } else if (isAi) {
             sub.setText(w.sizeLabel + " · One-tap launcher for AI apps & web");
@@ -576,8 +558,8 @@ public class MainActivity extends Activity {
         brlp.topMargin = dp(16);
         btnRow.setLayoutParams(brlp);
 
-        if (isPay) {
-            TextView editBtn = pillButton(configured ? "Edit UPI" : "Setup UPI", SURFACE_ALT, Color.WHITE);
+        if (isPay && configured) {
+            TextView editBtn = pillButton("Edit UPI", SURFACE_ALT, Color.WHITE);
             editBtn.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams eblp = new LinearLayout.LayoutParams(0, dp(46), 1f);
             eblp.rightMargin = dp(8);
@@ -916,11 +898,11 @@ public class MainActivity extends Activity {
 
     private void renderSettingsPage(final int accent) {
         String id = this.prefs.getString("id", "");
-        String name = this.prefs.getString("name", "Awais");
+        String name = this.prefs.getString("name", "Awix");
 
         // Card 1: UPI Account
         LinearLayout upiCard = settingsCard("UPI Payment", id.isEmpty() ? "Not set" : id);
-        upiCard.addView(settingsRow("Edit UPI ID & Name", id.isEmpty() ? "Setup" : name, accent, new View.OnClickListener() {
+        upiCard.addView(settingsRow("Configure UPI ID & Name", id.isEmpty() ? "Setup" : name, accent, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 showSetupDialog();
@@ -1365,7 +1347,7 @@ public class MainActivity extends Activity {
         final int onAccent = ThemeStore.contrastOn(accent);
 
         final String id = this.prefs.getString("id", "");
-        final String name = this.prefs.getString("name", "Awais");
+        final String name = this.prefs.getString("name", "Awix");
         final boolean configured = !id.isEmpty();
 
         LinearLayout box = new LinearLayout(this);
@@ -1375,14 +1357,14 @@ public class MainActivity extends Activity {
         box.setPadding(dp(18), dp(18), dp(18), dp(18));
 
         TextView title = new TextView(this);
-        title.setText(configured ? name : "Setup UPI First");
+        title.setText(configured ? name : "Awix");
         title.setTextColor(accent);
         title.setTextSize(18);
         title.setTypeface(null, Typeface.BOLD);
         box.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText(configured ? id : "Tap Edit UPI to set your UPI ID");
+        sub.setText(configured ? id : "Tap below to configure your UPI ID");
         sub.setTextColor(MUTED);
         sub.setTextSize(12);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-2, -2);
@@ -1391,63 +1373,96 @@ public class MainActivity extends Activity {
         box.addView(sub);
 
         FrameLayout qrFrame = new FrameLayout(this);
-        qrFrame.setBackground(roundRect(Color.WHITE, 16, 0));
+        qrFrame.setBackground(roundRect(configured ? Color.WHITE : SURFACE_ALT, 16, 0));
         qrFrame.setPadding(dp(10), dp(10), dp(10), dp(10));
         qrFrame.setLayoutParams(new LinearLayout.LayoutParams(dp(210), dp(210)));
 
-        final String link = Upi.link(configured ? id : "name@bank", name, this.liveQrAmount);
         final ImageView qrImg = new ImageView(this);
-        qrImg.setImageBitmap(QrWidget.bitmap(link));
-        qrFrame.addView(qrImg, new FrameLayout.LayoutParams(-1, -1));
+        if (configured) {
+            final String link = Upi.link(id, name, this.liveQrAmount);
+            qrImg.setImageBitmap(QrWidget.bitmap(link));
+            qrFrame.addView(qrImg, new FrameLayout.LayoutParams(-1, -1));
+        } else {
+            TextView ph = new TextView(this);
+            ph.setText("Tap to configure");
+            ph.setTextColor(accent);
+            ph.setTextSize(16);
+            ph.setTypeface(null, Typeface.BOLD);
+            ph.setGravity(Gravity.CENTER);
+            qrFrame.addView(ph, new FrameLayout.LayoutParams(-1, -1));
+            qrFrame.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    dialog.dismiss();
+                    showSetupDialog();
+                }
+            });
+        }
         box.addView(qrFrame);
 
-        LinearLayout amtRow = new LinearLayout(this);
-        amtRow.setOrientation(LinearLayout.HORIZONTAL);
-        amtRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams arlp = new LinearLayout.LayoutParams(-1, -2);
-        arlp.topMargin = dp(12);
-        amtRow.setLayoutParams(arlp);
+        if (configured) {
+            LinearLayout amtRow = new LinearLayout(this);
+            amtRow.setOrientation(LinearLayout.HORIZONTAL);
+            amtRow.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams arlp = new LinearLayout.LayoutParams(-1, -2);
+            arlp.topMargin = dp(12);
+            amtRow.setLayoutParams(arlp);
 
-        final EditText amtInput = styledInput("Amount (optional)", 8194, 10);
-        amtInput.setText(this.liveQrAmount);
-        LinearLayout.LayoutParams ailp = new LinearLayout.LayoutParams(0, -2, 1f);
-        ailp.rightMargin = dp(8);
-        amtInput.setLayoutParams(ailp);
-        amtRow.addView(amtInput);
+            final EditText amtInput = styledInput("Amount (optional)", 8194, 10);
+            amtInput.setText(this.liveQrAmount);
+            LinearLayout.LayoutParams ailp = new LinearLayout.LayoutParams(0, -2, 1f);
+            ailp.rightMargin = dp(8);
+            amtInput.setLayoutParams(ailp);
+            amtRow.addView(amtInput);
 
-        TextView applyBtn = pillButton("Apply", accent, onAccent);
-        applyBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                String val = amtInput.getText().toString().trim();
-                if (val.isEmpty() || Upi.validAmount(val)) {
-                    liveQrAmount = val;
-                    qrImg.setImageBitmap(QrWidget.bitmap(Upi.link(configured ? id : "name@bank", name, liveQrAmount)));
-                } else {
-                    Toast.makeText(MainActivity.this, "Enter a valid amount", Toast.LENGTH_SHORT).show();
+            TextView applyBtn = pillButton("Apply", accent, onAccent);
+            applyBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    String val = amtInput.getText().toString().trim();
+                    if (val.isEmpty() || Upi.validAmount(val)) {
+                        liveQrAmount = val;
+                        qrImg.setImageBitmap(QrWidget.bitmap(Upi.link(id, name, liveQrAmount)));
+                    } else {
+                        Toast.makeText(MainActivity.this, "Enter a valid amount", Toast.LENGTH_SHORT).show();
+                    }
                 }
-            }
-        });
-        amtRow.addView(applyBtn);
-        box.addView(amtRow);
+            });
+            amtRow.addView(applyBtn);
+            box.addView(amtRow);
 
-        TextView copyBtn = pillButton("Copy UPI Link", SURFACE_ALT, Color.WHITE);
-        copyBtn.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams cblp = new LinearLayout.LayoutParams(-1, dp(44));
-        cblp.topMargin = dp(12);
-        copyBtn.setLayoutParams(cblp);
-        copyBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText("UPI Link",
-                            Upi.link(configured ? id : "name@bank", name, liveQrAmount)));
-                    Toast.makeText(MainActivity.this, "UPI link copied", Toast.LENGTH_SHORT).show();
+            TextView copyBtn = pillButton("Copy UPI Link", SURFACE_ALT, Color.WHITE);
+            copyBtn.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams cblp = new LinearLayout.LayoutParams(-1, dp(44));
+            cblp.topMargin = dp(12);
+            copyBtn.setLayoutParams(cblp);
+            copyBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(ClipData.newPlainText("UPI Link",
+                                Upi.link(id, name, liveQrAmount)));
+                        Toast.makeText(MainActivity.this, "UPI link copied", Toast.LENGTH_SHORT).show();
+                    }
                 }
-            }
-        });
-        box.addView(copyBtn);
+            });
+            box.addView(copyBtn);
+        } else {
+            TextView cfgBtn = pillButton("Configure UPI", accent, onAccent);
+            cfgBtn.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams cflp = new LinearLayout.LayoutParams(-1, dp(44));
+            cflp.topMargin = dp(14);
+            cfgBtn.setLayoutParams(cflp);
+            cfgBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    dialog.dismiss();
+                    showSetupDialog();
+                }
+            });
+            box.addView(cfgBtn);
+        }
 
         dialog.setContentView(box);
         if (dialog.getWindow() != null) {
@@ -1482,7 +1497,7 @@ public class MainActivity extends Activity {
         box.addView(idInput);
 
         final EditText nameInput = styledInput("Name", 1, 30);
-        nameInput.setText(this.prefs.getString("name", "Awais"));
+        nameInput.setText(this.prefs.getString("name", "Awix"));
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-1, -2);
         nlp.topMargin = dp(10);
         nameInput.setLayoutParams(nlp);
@@ -1508,7 +1523,7 @@ public class MainActivity extends Activity {
                 }
                 prefs.edit()
                         .putString("id", vpa)
-                        .putString("name", nm.isEmpty() ? "Awais" : nm)
+                        .putString("name", nm.isEmpty() ? "Awix" : nm)
                         .remove("draft")
                         .apply();
                 ThemeStore.refreshAllWidgets(MainActivity.this);

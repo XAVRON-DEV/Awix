@@ -57,7 +57,8 @@ public final class WidgetCatalog {
         float d = c.getResources().getDisplayMetrics().density;
         SharedPreferences prefs = c.getSharedPreferences("qr", 0);
         String upiId = prefs.getString("id", "");
-        String name = prefs.getString("name", "Awais");
+        String name = prefs.getString("name", "Awix");
+        boolean configured = !upiId.isEmpty();
         int onAccent = ThemeStore.contrastOn(accent);
 
         LinearLayout frame = new LinearLayout(c);
@@ -148,23 +149,33 @@ public final class WidgetCatalog {
 
         if (widgetId.equals("cqr")) {
             TextView lbl = new TextView(c);
-            lbl.setText(upiId.isEmpty() ? "Awais" : name);
-            lbl.setTextColor(text);
+            lbl.setText(configured ? name : "Awix");
+            lbl.setTextColor(configured ? text : accent);
             lbl.setTextSize(large ? 12 : 9);
             lbl.setTypeface(null, Typeface.BOLD);
             lbl.setSingleLine(true);
             frame.addView(lbl);
 
             FrameLayout qrBox = new FrameLayout(c);
-            qrBox.setBackground(roundRect(Color.WHITE, Math.round(10 * d)));
+            qrBox.setBackground(roundRect(configured ? Color.WHITE : surface, Math.round(10 * d)));
             int qsz = Math.round((large ? 130 : 86) * d);
             LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(qsz, qsz);
             qlp.topMargin = Math.round(5 * d);
             qrBox.setLayoutParams(qlp);
             qrBox.setPadding(Math.round(4 * d), Math.round(4 * d), Math.round(4 * d), Math.round(4 * d));
-            ImageView iv = new ImageView(c);
-            iv.setImageBitmap(QrWidget.bitmap(Upi.link(upiId.isEmpty() ? "name@bank" : upiId, name, "")));
-            qrBox.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+            if (configured) {
+                ImageView iv = new ImageView(c);
+                iv.setImageBitmap(QrWidget.bitmap(Upi.link(upiId, name, "")));
+                qrBox.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+            } else {
+                TextView ph = new TextView(c);
+                ph.setText("Tap to\nconfigure");
+                ph.setTextColor(text);
+                ph.setTextSize(large ? 12 : 10);
+                ph.setTypeface(null, Typeface.BOLD);
+                ph.setGravity(Gravity.CENTER);
+                qrBox.addView(ph, new FrameLayout.LayoutParams(-1, -1));
+            }
             frame.addView(qrBox);
             return frame;
         }
@@ -196,20 +207,30 @@ public final class WidgetCatalog {
             frame.addView(lbl);
 
             FrameLayout qrBox = new FrameLayout(c);
-            qrBox.setBackground(roundRect(Color.WHITE, Math.round(8 * d)));
+            qrBox.setBackground(roundRect(configured ? Color.WHITE : surface, Math.round(8 * d)));
             int qsz = Math.round((large ? 116 : 62) * d);
             LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(qsz, qsz);
             qlp.topMargin = Math.round(4 * d);
             qlp.bottomMargin = Math.round(4 * d);
             qrBox.setLayoutParams(qlp);
             qrBox.setPadding(Math.round(3 * d), Math.round(3 * d), Math.round(3 * d), Math.round(3 * d));
-            ImageView iv = new ImageView(c);
-            iv.setImageBitmap(QrWidget.bitmap(Upi.link(upiId.isEmpty() ? "name@bank" : upiId, name, "")));
-            qrBox.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+            if (configured) {
+                ImageView iv = new ImageView(c);
+                iv.setImageBitmap(QrWidget.bitmap(Upi.link(upiId, name, "")));
+                qrBox.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+            } else {
+                TextView ph = new TextView(c);
+                ph.setText("Tap to\nconfigure");
+                ph.setTextColor(accent);
+                ph.setTextSize(large ? 11 : 8);
+                ph.setTypeface(null, Typeface.BOLD);
+                ph.setGravity(Gravity.CENTER);
+                qrBox.addView(ph, new FrameLayout.LayoutParams(-1, -1));
+            }
             frame.addView(qrBox);
 
             TextView amt = new TextView(c);
-            amt.setText(upiId.isEmpty() ? "Tap to setup" : "Enter Amount");
+            amt.setText(configured ? "Enter Amount" : "Tap to configure");
             amt.setTextColor(text);
             amt.setTextSize(large ? 13 : 9);
             amt.setTypeface(null, Typeface.BOLD);

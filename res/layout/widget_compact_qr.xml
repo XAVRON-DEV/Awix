@@ -24,7 +24,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:singleLine="true"
-            android:text="Awais"
+            android:text="Awix"
             android:textColor="#FFFFFFFF"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -36,6 +36,7 @@
             android:layout_weight="1">
 
             <ImageView
+                android:id="@+id/cqr_paper"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:scaleType="fitXY"
@@ -48,6 +49,17 @@
                 android:contentDescription="Personal QR"
                 android:padding="5dp"
                 android:scaleType="fitCenter" />
+
+            <TextView
+                android:id="@+id/cqr_placeholder"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:padding="8dp"
+                android:text="Tap to\nconfigure"
+                android:textColor="#FFFBBF24"
+                android:textSize="13sp"
+                android:textStyle="bold" />
         </FrameLayout>
     </LinearLayout>
 </FrameLayout>

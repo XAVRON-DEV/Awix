@@ -1,6 +1,6 @@
 {
-  "versionCode": 3,
-  "versionName": "3.0",
-  "apkUrl": "https://github.com/XAVRON-DEV/Awix/releases/download/v3.0/Awix.apk",
-  "notes": "Added automatic GitHub in-app updater (Check Update + 1-tap APK download & install)."
+  "versionCode": 4,
+  "versionName": "3.1",
+  "apkUrl": "https://github.com/XAVRON-DEV/Awix/releases/download/v3.1/Awix.apk",
+  "notes": "Removed homepage Setup UPI button, added 'Tap to configure' state on QR widgets until configured, and changed default payee name to Awix."
 }

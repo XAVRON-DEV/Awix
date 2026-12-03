@@ -21,7 +21,7 @@ public class QrWidget extends AppWidgetProvider {
     public static void refresh(Context context) {
         SharedPreferences prefs = context.getSharedPreferences("qr", 0);
         String id = prefs.getString("id", "");
-        String name = prefs.getString("name", "Awais");
+        String name = prefs.getString("name", "Awix");
         String amount = prefs.getString("amount", "");
         String draft = prefs.getString("draft", null);
         boolean configured = !id.isEmpty();
@@ -33,12 +33,20 @@ public class QrWidget extends AppWidgetProvider {
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_qr);
         ThemeStore.tint(views, R.id.bg_img, bg);
-        ThemeStore.tint(views, R.id.qr_paper, 0xFFFFFFFF);
         views.setTextColor(R.id.name, accent);
         views.setTextColor(R.id.amount, text);
         views.setTextViewText(R.id.name, name + "  ⚙");
 
+        PendingIntent editPi = PendingIntent.getActivity(
+                context,
+                0,
+                new Intent(context, EditActivity.class).addFlags(0x10008000),
+                0x0c000000
+        );
+
         if (configured) {
+            views.setViewVisibility(R.id.qr_placeholder, 8);
+            ThemeStore.tint(views, R.id.qr_paper, 0xFFFFFFFF);
             if (draft == null) {
                 views.setImageViewBitmap(R.id.qr, bitmap(Upi.link(id, name, amount)));
                 views.setViewVisibility(R.id.qr, 0);
@@ -50,21 +58,18 @@ public class QrWidget extends AppWidgetProvider {
                 views.setTextViewText(R.id.amount, "₹" + draft);
             }
         } else {
-            views.setViewVisibility(R.id.qr, 4);
+            views.setViewVisibility(R.id.qr, 8);
+            ThemeStore.tint(views, R.id.qr_paper, surface);
             views.setViewVisibility(R.id.qr_paper, 0);
-            views.setTextViewText(R.id.amount, "Tap here to set up");
-        }
-
-        PendingIntent editPi = PendingIntent.getActivity(
-                context,
-                0,
-                new Intent(context, EditActivity.class).addFlags(0x10008000),
-                0x0c000000
-        );
-        views.setOnClickPendingIntent(R.id.name, editPi);
-        if (!configured) {
+            views.setViewVisibility(R.id.qr_placeholder, 0);
+            views.setTextColor(R.id.qr_placeholder, accent);
+            views.setTextViewText(R.id.amount, "Tap to configure");
+            views.setOnClickPendingIntent(R.id.root, editPi);
+            views.setOnClickPendingIntent(R.id.qr_placeholder, editPi);
             views.setOnClickPendingIntent(R.id.amount, editPi);
         }
+
+        views.setOnClickPendingIntent(R.id.name, editPi);
 
         int[] textIds = {
                 R.id.k0, R.id.k1, R.id.k2, R.id.k3, R.id.k4,

@@ -53,7 +53,7 @@ public class EditActivity extends Activity {
         this.id = field(root, "UPI ID (name@bank)", 33, 80);
         this.name = field(root, "Name", 1, 30);
         this.id.setText(this.prefs.getString("id", ""));
-        this.name.setText(this.prefs.getString("name", "Awais"));
+        this.name.setText(this.prefs.getString("name", "Awix"));
 
         Button saveBtn = new Button(this);
         saveBtn.setText("SAVE");
@@ -110,7 +110,7 @@ public class EditActivity extends Activity {
         }
         this.prefs.edit()
                 .putString("id", vpa)
-                .putString("name", nm.isEmpty() ? "Awais" : nm)
+                .putString("name", nm.isEmpty() ? "Awix" : nm)
                 .remove("draft")
                 .apply();
         ThemeStore.refreshAllWidgets(this);
