@@ -1,0 +1,7 @@
+.keystore/
+.deps/
+build/
+*.p12
+*.jks
+*.keystore
+*.apk

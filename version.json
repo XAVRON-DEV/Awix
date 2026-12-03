@@ -1,0 +1,6 @@
+{
+  "versionCode": 3,
+  "versionName": "3.0",
+  "apkUrl": "https://github.com/XAVRON-DEV/Awix/releases/download/v3.0/Awix.apk",
+  "notes": "Added automatic GitHub in-app updater (Check Update + 1-tap APK download & install)."
+}
