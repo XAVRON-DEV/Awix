@@ -27,7 +27,7 @@ public class CompactQrWidget extends AppWidgetProvider {
         int text = ThemeStore.text(context);
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_compact_qr);
-        ThemeStore.tint(views, R.id.cqr_bg, bg);
+        ThemeStore.applyCard(context, views, R.id.cqr_bg, R.id.cqr_rim);
 
         if (configured) {
             views.setTextColor(R.id.cqr_title, text);

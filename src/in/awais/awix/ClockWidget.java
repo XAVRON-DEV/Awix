@@ -16,7 +16,7 @@ public class ClockWidget extends AppWidgetProvider {
 
     public static void refresh(Context context) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_clock);
-        ThemeStore.tint(views, R.id.clk_bg, ThemeStore.widgetBg(context));
+        ThemeStore.applyCard(context, views, R.id.clk_bg, R.id.clk_rim);
         views.setTextColor(R.id.clk_time, ThemeStore.text(context));
         views.setTextColor(R.id.clk_date, ThemeStore.accent(context));
 

@@ -19,7 +19,7 @@ public class AiBarWidget extends AppWidgetProvider {
         int text = ThemeStore.text(context);
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_ai_bar);
-        ThemeStore.tint(views, R.id.aib_bg, bg);
+        ThemeStore.applyCard(context, views, R.id.aib_bg, R.id.aib_rim);
         ThemeStore.tint(views, R.id.aib_pill_bg, accent);
         views.setTextColor(R.id.aib_pill_txt, ThemeStore.contrastOn(accent));
 

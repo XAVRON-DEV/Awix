@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "3.1",
-  "apkUrl": "https://github.com/XAVRON-DEV/Awix/releases/download/v3.1/Awix.apk",
-  "notes": "Removed homepage Setup UPI button, added 'Tap to configure' state on QR widgets until configured, and changed default payee name to Awix."
+  "versionCode": 5,
+  "versionName": "3.2",
+  "apkUrl": "https://github.com/XAVRON-DEV/Awix/releases/download/v3.2/Awix.apk",
+  "notes": "Glassmorphism UI across app & dock, Studio Glass Opacity/Roundness/Rim controls, new Photo Frame Widget (Square & Circle), and 6 HD Spider-Man & One Piece wallpapers."
 }

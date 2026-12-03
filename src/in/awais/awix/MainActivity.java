@@ -11,8 +11,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
 import android.graphics.PorterDuff;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -33,6 +38,7 @@ import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.util.ArrayList;
@@ -40,11 +46,8 @@ import java.util.Collections;
 import java.util.List;
 
 public class MainActivity extends Activity {
-    private static final int BG_DARK = 0xFF0B0B0D;
-    private static final int SURFACE = 0xFF1C1C1F;
-    private static final int SURFACE_ALT = 0xFF2A2A2E;
-    private static final int BORDER = 0xFF2C2C2E;
-    private static final int MUTED = 0xFF8E8E93;
+    private static final int BG_DARK = 0xFF060609;
+    private static final int MUTED = 0xFF9A9AA3;
 
     private static final int[] STUDIO_ACCENTS = {
             0xFFFBBF24, 0xFFFFFFFF, 0xFF38BDF8, 0xFF34D399, 0xFFFB7185, 0xFFA78BFA, 0xFFFB923C, 0xFFA3E635
@@ -60,11 +63,13 @@ public class MainActivity extends Activity {
     };
 
     private SharedPreferences prefs;
+    private GlassBackdrop backdrop;
     private LinearLayout contentContainer;
     private TextView headerTitle;
     private ImageView searchToggleBtn;
     private EditText searchBox;
 
+    private LinearLayout dockPill;
     private final FrameLayout[] dockCircles = new FrameLayout[3];
     private final ImageView[] dockIcons = new ImageView[3];
     private FrameLayout pencilFab;
@@ -83,6 +88,9 @@ public class MainActivity extends Activity {
     private int studioBg;
     private int studioSurface;
     private int studioText;
+    private int studioOpacity;
+    private int studioRadius;
+    private boolean studioRim;
 
     private final List<Integer> wallOrder = new ArrayList<>();
     private final Bitmap[] wallThumbs = new Bitmap[WallpaperArt.WALLS.length];
@@ -103,6 +111,9 @@ public class MainActivity extends Activity {
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(BG_DARK);
+
+        this.backdrop = new GlassBackdrop(this);
+        root.addView(this.backdrop, new FrameLayout.LayoutParams(-1, -1));
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -141,6 +152,9 @@ public class MainActivity extends Activity {
         this.studioBg = ThemeStore.widgetBg(this);
         this.studioSurface = ThemeStore.surface(this);
         this.studioText = ThemeStore.text(this);
+        this.studioOpacity = ThemeStore.opacityPct(this);
+        this.studioRadius = ThemeStore.radiusDp(this);
+        this.studioRim = ThemeStore.glassRim(this);
     }
 
     private LinearLayout buildHeader() {
@@ -158,10 +172,9 @@ public class MainActivity extends Activity {
 
         this.searchToggleBtn = new ImageView(this);
         this.searchToggleBtn.setImageResource(R.drawable.ic_search);
-        this.searchToggleBtn.setPadding(dp(10), dp(8), dp(4), dp(8));
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(42), dp(42));
-        slp.leftMargin = dp(4);
-        this.searchToggleBtn.setLayoutParams(slp);
+        this.searchToggleBtn.setPadding(dp(10), dp(10), dp(10), dp(10));
+        this.searchToggleBtn.setBackground(GlassUi.glassChip(this, 21));
+        this.searchToggleBtn.setLayoutParams(new LinearLayout.LayoutParams(dp(42), dp(42)));
         this.searchToggleBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -186,7 +199,7 @@ public class MainActivity extends Activity {
         this.searchBox.setTextSize(14);
         this.searchBox.setSingleLine(true);
         this.searchBox.setPadding(dp(16), dp(10), dp(16), dp(10));
-        this.searchBox.setBackground(roundRect(SURFACE, 14, BORDER));
+        this.searchBox.setBackground(GlassUi.glassCard(this, 16));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.bottomMargin = dp(12);
         this.searchBox.setLayoutParams(lp);
@@ -219,14 +232,14 @@ public class MainActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
 
-        LinearLayout pill = new LinearLayout(this);
-        pill.setOrientation(LinearLayout.HORIZONTAL);
-        pill.setGravity(Gravity.CENTER_VERTICAL);
-        pill.setBackground(roundRect(SURFACE, 32, BORDER));
-        pill.setPadding(dp(8), dp(6), dp(8), dp(6));
+        this.dockPill = new LinearLayout(this);
+        this.dockPill.setOrientation(LinearLayout.HORIZONTAL);
+        this.dockPill.setGravity(Gravity.CENTER_VERTICAL);
+        this.dockPill.setBackground(GlassUi.glassDock(this, 32));
+        this.dockPill.setPadding(dp(8), dp(6), dp(8), dp(6));
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, -2, 1f);
         plp.rightMargin = dp(12);
-        pill.setLayoutParams(plp);
+        this.dockPill.setLayoutParams(plp);
 
         int[] iconRes = {R.drawable.ic_grid, R.drawable.ic_wallpaper, R.drawable.ic_settings};
         for (int i = 0; i < 3; i++) {
@@ -252,9 +265,9 @@ public class MainActivity extends Activity {
 
             this.dockCircles[i] = circle;
             this.dockIcons[i] = icon;
-            pill.addView(item);
+            this.dockPill.addView(item);
         }
-        row.addView(pill);
+        row.addView(this.dockPill);
 
         this.pencilFab = new FrameLayout(this);
         this.pencilFab.setLayoutParams(new LinearLayout.LayoutParams(dp(56), dp(56)));
@@ -275,8 +288,10 @@ public class MainActivity extends Activity {
     }
 
     private void render() {
-        int accent = ThemeStore.accent(this);
+        int accent = (this.activePage == 3 && this.customSubTab == 1) ? this.studioAccent : ThemeStore.accent(this);
         int onAccent = ThemeStore.contrastOn(accent);
+
+        this.backdrop.setAccent(accent);
 
         String[] titles = {"Awix", "Wallpapers", "Settings", "Customize"};
         this.headerTitle.setText(titles[this.activePage]);
@@ -285,14 +300,15 @@ public class MainActivity extends Activity {
         this.searchToggleBtn.setVisibility(onWidgets ? View.VISIBLE : View.GONE);
         this.searchBox.setVisibility(onWidgets && this.searchVisible ? View.VISIBLE : View.GONE);
 
+        this.dockPill.setBackground(GlassUi.glassDock(this, 32));
         for (int i = 0; i < 3; i++) {
             boolean sel = i == this.activePage;
-            this.dockCircles[i].setBackground(sel ? roundRect(accent, 22, 0) : null);
+            this.dockCircles[i].setBackground(sel ? GlassUi.glassAccent(this, accent, 22) : null);
             this.dockIcons[i].setColorFilter(sel ? onAccent : MUTED, PorterDuff.Mode.SRC_IN);
         }
 
         boolean onCust = this.activePage == 3;
-        this.pencilFab.setBackground(onCust ? roundRect(accent, 28, 0) : roundRect(SURFACE, 28, BORDER));
+        this.pencilFab.setBackground(onCust ? GlassUi.glassAccent(this, accent, 28) : GlassUi.glassDock(this, 28));
         this.pencilIcon.setColorFilter(onCust ? onAccent : accent, PorterDuff.Mode.SRC_IN);
 
         this.contentContainer.removeAllViews();
@@ -376,7 +392,7 @@ public class MainActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(0, 0, 0, dp(12));
 
-        String[] labels = {"All · 7", "Ai · 3", "Pay · 2", "Tools · 2", "Saved"};
+        String[] labels = {"All · 8", "Ai · 3", "Pay · 2", "Tools · 3", "Saved"};
         for (int i = 0; i < labels.length; i++) {
             final int idx = i;
             boolean sel = i == this.widgetCatIdx;
@@ -399,7 +415,7 @@ public class MainActivity extends Activity {
         FrameLayout wrap = new FrameLayout(this);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(roundRect(SURFACE, 18, BORDER));
+        card.setBackground(GlassUi.glassCard(this, 18));
         card.setPadding(dp(10), dp(10), dp(10), dp(10));
         card.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -409,7 +425,7 @@ public class MainActivity extends Activity {
         });
 
         View preview = WidgetCatalog.buildPreview(this, w.id, false);
-        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, halfWidth ? dp(164) : -2);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, halfWidth ? dp(148) : -2);
         preview.setLayoutParams(plp);
         card.addView(preview);
 
@@ -464,7 +480,7 @@ public class MainActivity extends Activity {
         badge.setTextSize(10);
         badge.setTypeface(null, Typeface.BOLD);
         badge.setGravity(Gravity.CENTER);
-        badge.setBackground(roundRect(accent, 11, 0));
+        badge.setBackground(GlassUi.glassAccent(this, accent, 11));
         FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.TOP | Gravity.END);
         blp.setMargins(0, dp(6), dp(6), 0);
         badge.setLayoutParams(blp);
@@ -481,13 +497,14 @@ public class MainActivity extends Activity {
         int onAccent = ThemeStore.contrastOn(accent);
         boolean isPay = w.category.equals("Pay");
         boolean isAi = w.category.equals("Ai");
+        boolean isPhoto = w.id.equals("photo");
         String id = this.prefs.getString("id", "");
         String name = this.prefs.getString("name", "Awix");
         boolean configured = !id.isEmpty();
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(roundRect(SURFACE, 24, BORDER));
+        box.setBackground(GlassUi.glassModal(this, 24));
         box.setPadding(dp(18), dp(18), dp(18), dp(18));
 
         TextView title = new TextView(this);
@@ -501,6 +518,9 @@ public class MainActivity extends Activity {
         if (isPay) {
             sub.setText(configured ? id + " · " + name : "Add to Home Screen, then tap widget to configure");
             sub.setTextColor(configured ? MUTED : accent);
+        } else if (isPhoto) {
+            sub.setText("2×2 · Pick any Gallery photo with Square or Circle frame");
+            sub.setTextColor(MUTED);
         } else if (isAi) {
             sub.setText(w.sizeLabel + " · One-tap launcher for AI apps & web");
             sub.setTextColor(MUTED);
@@ -534,7 +554,7 @@ public class MainActivity extends Activity {
             LinearLayout aiRow = new LinearLayout(this);
             aiRow.setOrientation(LinearLayout.HORIZONTAL);
             for (final AiApps.AiTool tool : AiApps.TOOLS) {
-                TextView chip = pillButton(tool.name, SURFACE_ALT, Color.WHITE);
+                TextView chip = glassChipBtn(tool.name, Color.WHITE);
                 chip.setTextSize(12);
                 chip.setPadding(dp(12), dp(7), dp(12), dp(7));
                 LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
@@ -558,8 +578,22 @@ public class MainActivity extends Activity {
         brlp.topMargin = dp(16);
         btnRow.setLayoutParams(brlp);
 
-        if (isPay && configured) {
-            TextView editBtn = pillButton("Edit UPI", SURFACE_ALT, Color.WHITE);
+        if (isPhoto) {
+            TextView pickBtn = glassChipBtn("Choose Photo", Color.WHITE);
+            pickBtn.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams pblp = new LinearLayout.LayoutParams(0, dp(46), 1f);
+            pblp.rightMargin = dp(8);
+            pickBtn.setLayoutParams(pblp);
+            pickBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    dialog.dismiss();
+                    startActivity(new Intent(MainActivity.this, PhotoConfigActivity.class));
+                }
+            });
+            btnRow.addView(pickBtn);
+        } else if (isPay && configured) {
+            TextView editBtn = glassChipBtn("Edit UPI", Color.WHITE);
             editBtn.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams eblp = new LinearLayout.LayoutParams(0, dp(46), 1f);
             eblp.rightMargin = dp(8);
@@ -573,7 +607,7 @@ public class MainActivity extends Activity {
             });
             btnRow.addView(editBtn);
         } else {
-            TextView custBtn = pillButton("Colors", SURFACE_ALT, Color.WHITE);
+            TextView custBtn = glassChipBtn("Colors", Color.WHITE);
             custBtn.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams cblp = new LinearLayout.LayoutParams(0, dp(46), 1f);
             cblp.rightMargin = dp(8);
@@ -589,7 +623,7 @@ public class MainActivity extends Activity {
             btnRow.addView(custBtn);
         }
 
-        TextView addBtn = pillButton("Add to Home Screen", accent, onAccent);
+        TextView addBtn = accentBtn("Add to Home Screen", accent, onAccent);
         addBtn.setGravity(Gravity.CENTER);
         addBtn.setLayoutParams(new LinearLayout.LayoutParams(0, dp(46), 1.6f));
         addBtn.setOnClickListener(new View.OnClickListener() {
@@ -628,7 +662,7 @@ public class MainActivity extends Activity {
 
     private void renderWallpapersPage(int accent) {
         if (this.cachedThumbAccent != accent) {
-            this.wallThumbs[7] = null; // Amoled Horizon adapts to accent
+            this.wallThumbs[WallpaperArt.WALLS.length - 1] = null;
             this.cachedThumbAccent = accent;
         }
 
@@ -673,7 +707,7 @@ public class MainActivity extends Activity {
         FrameLayout allTab = new FrameLayout(this);
         allTab.setLayoutParams(new LinearLayout.LayoutParams(0, dp(40), 1f));
         TextView allTv = new TextView(this);
-        allTv.setText("All");
+        allTv.setText("All · " + WallpaperArt.WALLS.length);
         allTv.setTextColor(this.wallSubTab == 1 ? Color.WHITE : MUTED);
         allTv.setTextSize(15);
         allTv.setTypeface(null, this.wallSubTab == 1 ? Typeface.BOLD : Typeface.NORMAL);
@@ -712,20 +746,20 @@ public class MainActivity extends Activity {
             row.setLayoutParams(rlp);
 
             View left = buildWallpaperCard(show.get(i), accent);
-            LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0, dp(240), 1f);
+            LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0, dp(250), 1f);
             llp.rightMargin = dp(6);
             left.setLayoutParams(llp);
             row.addView(left);
 
             if (i + 1 < show.size()) {
                 View right = buildWallpaperCard(show.get(i + 1), accent);
-                LinearLayout.LayoutParams rrlp = new LinearLayout.LayoutParams(0, dp(240), 1f);
+                LinearLayout.LayoutParams rrlp = new LinearLayout.LayoutParams(0, dp(250), 1f);
                 rrlp.leftMargin = dp(6);
                 right.setLayoutParams(rrlp);
                 row.addView(right);
             } else {
                 View spacer = new View(this);
-                LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, dp(240), 1f);
+                LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, dp(250), 1f);
                 slp.leftMargin = dp(6);
                 spacer.setLayoutParams(slp);
                 row.addView(spacer);
@@ -738,17 +772,25 @@ public class MainActivity extends Activity {
         final WallpaperArt.WallDef def = WallpaperArt.WALLS[wallIdx];
         final boolean fav = this.prefs.getBoolean("wfav_" + def.id, false);
         if (this.wallThumbs[wallIdx] == null) {
-            this.wallThumbs[wallIdx] = WallpaperArt.render(wallIdx, 270, 480, accent);
+            this.wallThumbs[wallIdx] = WallpaperArt.renderThumb(this, wallIdx, accent);
         }
 
         FrameLayout card = new FrameLayout(this);
-        card.setBackground(roundRect(SURFACE, 18, 0));
+        card.setBackground(GlassUi.glassCard(this, 18));
         card.setClipToOutline(true);
 
         ImageView img = new ImageView(this);
         img.setScaleType(ImageView.ScaleType.CENTER_CROP);
         img.setImageBitmap(this.wallThumbs[wallIdx]);
         card.addView(img, new FrameLayout.LayoutParams(-1, -1));
+
+        View rim = new View(this);
+        GradientDrawable rimGd = new GradientDrawable();
+        rimGd.setColor(Color.TRANSPARENT);
+        rimGd.setCornerRadius(dp(18));
+        rimGd.setStroke(dp(1), 0x40FFFFFF);
+        rim.setBackground(rimGd);
+        card.addView(rim, new FrameLayout.LayoutParams(-1, -1));
 
         card.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -757,21 +799,24 @@ public class MainActivity extends Activity {
             }
         });
 
+        FrameLayout heartWrap = new FrameLayout(this);
+        heartWrap.setBackground(GlassUi.glassDock(this, 18));
+        FrameLayout.LayoutParams hlp = new FrameLayout.LayoutParams(dp(34), dp(34), Gravity.BOTTOM | Gravity.START);
+        hlp.setMargins(dp(8), 0, 0, dp(8));
+        heartWrap.setLayoutParams(hlp);
+
         ImageView heart = new ImageView(this);
         heart.setImageResource(fav ? R.drawable.ic_heart_filled : R.drawable.ic_heart_outline);
         heart.setColorFilter(fav ? accent : Color.WHITE, PorterDuff.Mode.SRC_IN);
-        FrameLayout.LayoutParams hlp = new FrameLayout.LayoutParams(dp(34), dp(34), Gravity.BOTTOM | Gravity.START);
-        hlp.setMargins(dp(8), 0, 0, dp(8));
-        heart.setLayoutParams(hlp);
-        heart.setPadding(dp(6), dp(6), dp(6), dp(6));
-        heart.setOnClickListener(new View.OnClickListener() {
+        heartWrap.addView(heart, new FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
+        heartWrap.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 prefs.edit().putBoolean("wfav_" + def.id, !fav).apply();
                 render();
             }
         });
-        card.addView(heart);
+        card.addView(heartWrap);
         return card;
     }
 
@@ -783,7 +828,7 @@ public class MainActivity extends Activity {
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(roundRect(SURFACE, 24, BORDER));
+        box.setBackground(GlassUi.glassModal(this, 24));
         box.setPadding(dp(16), dp(16), dp(16), dp(16));
 
         TextView title = new TextView(this);
@@ -797,14 +842,14 @@ public class MainActivity extends Activity {
         box.addView(title);
 
         FrameLayout previewWrap = new FrameLayout(this);
-        previewWrap.setBackground(roundRect(0xFF000000, 18, 0));
+        previewWrap.setBackground(GlassUi.glassCard(this, 18));
         previewWrap.setClipToOutline(true);
-        LinearLayout.LayoutParams pwl = new LinearLayout.LayoutParams(-1, dp(320));
+        LinearLayout.LayoutParams pwl = new LinearLayout.LayoutParams(-1, dp(340));
         previewWrap.setLayoutParams(pwl);
 
         ImageView preview = new ImageView(this);
         preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        preview.setImageBitmap(WallpaperArt.render(wallIdx, 540, 960, accent));
+        preview.setImageBitmap(WallpaperArt.renderFull(this, wallIdx, accent));
         previewWrap.addView(preview, new FrameLayout.LayoutParams(-1, -1));
         box.addView(previewWrap);
 
@@ -814,7 +859,7 @@ public class MainActivity extends Activity {
         rlp.topMargin = dp(14);
         row.setLayoutParams(rlp);
 
-        TextView homeBtn = pillButton("Home", SURFACE_ALT, Color.WHITE);
+        TextView homeBtn = glassChipBtn("Home", Color.WHITE);
         homeBtn.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(0, dp(44), 1f);
         hlp.rightMargin = dp(6);
@@ -828,7 +873,7 @@ public class MainActivity extends Activity {
         });
         row.addView(homeBtn);
 
-        TextView lockBtn = pillButton("Lock", SURFACE_ALT, Color.WHITE);
+        TextView lockBtn = glassChipBtn("Lock", Color.WHITE);
         lockBtn.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0, dp(44), 1f);
         llp.rightMargin = dp(6);
@@ -842,7 +887,7 @@ public class MainActivity extends Activity {
         });
         row.addView(lockBtn);
 
-        TextView bothBtn = pillButton("Both", accent, onAccent);
+        TextView bothBtn = accentBtn("Both", accent, onAccent);
         bothBtn.setGravity(Gravity.CENTER);
         bothBtn.setLayoutParams(new LinearLayout.LayoutParams(0, dp(44), 1f));
         bothBtn.setOnClickListener(new View.OnClickListener() {
@@ -864,12 +909,12 @@ public class MainActivity extends Activity {
     }
 
     private void applyWallpaperAsync(final int wallIdx, final int accent, final int targetFlag) {
-        Toast.makeText(this, "Applying wallpaper...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Applying HD wallpaper...", Toast.LENGTH_SHORT).show();
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
-                    Bitmap hd = WallpaperArt.render(wallIdx, 1080, 2160, accent);
+                    Bitmap hd = WallpaperArt.renderFull(MainActivity.this, wallIdx, accent);
                     WallpaperManager wm = WallpaperManager.getInstance(MainActivity.this);
                     if (Build.VERSION.SDK_INT >= 24) {
                         wm.setBitmap(hd, null, true, targetFlag);
@@ -900,7 +945,6 @@ public class MainActivity extends Activity {
         String id = this.prefs.getString("id", "");
         String name = this.prefs.getString("name", "Awix");
 
-        // Card 1: UPI Account
         LinearLayout upiCard = settingsCard("UPI Payment", id.isEmpty() ? "Not set" : id);
         upiCard.addView(settingsRow("Configure UPI ID & Name", id.isEmpty() ? "Setup" : name, accent, new View.OnClickListener() {
             @Override
@@ -924,7 +968,6 @@ public class MainActivity extends Activity {
         }));
         this.contentContainer.addView(upiCard);
 
-        // Card 2: App & Updates
         final String ver = "V" + AppUpdater.currentVersionName(this) + " (" + AppUpdater.currentVersionCode(this) + ")";
         LinearLayout appCard = settingsCard("App", ver);
         appCard.addView(settingsRow("Tap To Check Update", "OTA", accent, new View.OnClickListener() {
@@ -939,31 +982,30 @@ public class MainActivity extends Activity {
                 showWhatsNewDialog(ver);
             }
         }));
-        appCard.addView(settingsRow("Customize Colors & Themes", "Open", accent, new View.OnClickListener() {
+        appCard.addView(settingsRow("Customize Glass & Colors", "Studio", accent, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 activePage = 3;
                 render();
             }
         }));
-        appCard.addView(settingsRow("How to Add Widgets", "Guide", accent, new View.OnClickListener() {
+        appCard.addView(settingsRow("Photo Frame Widget", "Photo", accent, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                showManualAddGuide("Awix Widgets");
+                startActivity(new Intent(MainActivity.this, PhotoConfigActivity.class));
             }
         }));
-        appCard.addView(settingsRow("Reset Theme to Default", "Reset", accent, new View.OnClickListener() {
+        appCard.addView(settingsRow("Reset Theme & Glass", "Reset", accent, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                ThemeStore.applyTheme(MainActivity.this, ThemeStore.THEMES[0]);
+                ThemeStore.resetAll(MainActivity.this);
                 syncStudioFromStore();
-                Toast.makeText(MainActivity.this, "Default theme restored", Toast.LENGTH_SHORT).show();
+                Toast.makeText(MainActivity.this, "Default glass theme restored", Toast.LENGTH_SHORT).show();
                 render();
             }
         }));
         this.contentContainer.addView(appCard);
 
-        // Card 3: Widget Sync & System
         boolean pinOk = Build.VERSION.SDK_INT >= 26
                 && AppWidgetManager.getInstance(this) != null
                 && AppWidgetManager.getInstance(this).isRequestPinAppWidgetSupported();
@@ -995,7 +1037,7 @@ public class MainActivity extends Activity {
     private LinearLayout settingsCard(String title, String rightMeta) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(roundRect(SURFACE, 20, BORDER));
+        card.setBackground(GlassUi.glassCard(this, 20));
         card.setPadding(dp(16), dp(14), dp(16), dp(8));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
         clp.bottomMargin = dp(14);
@@ -1047,13 +1089,13 @@ public class MainActivity extends Activity {
         badge.setText(pill);
         badge.setTextColor(Color.WHITE);
         badge.setTextSize(11);
-        badge.setBackground(roundRect(SURFACE_ALT, 12, 0));
+        badge.setBackground(GlassUi.glassChip(this, 12));
         badge.setPadding(dp(10), dp(4), dp(10), dp(4));
         row.addView(badge);
         return row;
     }
 
-    // ==================== 4. CUSTOMIZE PAGE (PENCIL) ====================
+    // ==================== 4. CUSTOMIZE PAGE (THEMES + GLASS STUDIO) ====================
 
     private void renderCustomizePage(int accent) {
         LinearLayout subRow = new LinearLayout(this);
@@ -1078,7 +1120,7 @@ public class MainActivity extends Activity {
         if (this.customSubTab == 0) {
             renderThemesSubTab(accent);
         } else {
-            renderStudioSubTab(accent);
+            renderStudioSubTab();
         }
     }
 
@@ -1125,12 +1167,11 @@ public class MainActivity extends Activity {
         for (int i = 0; i < cats.length; i++) {
             final int idx = i;
             boolean sel = i == this.themeCatIdx;
-            TextView pill = pillButton(cats[i], sel ? accent : SURFACE, sel ? onAccent : MUTED);
+            TextView pill = sel
+                    ? accentBtn(cats[i], accent, onAccent)
+                    : glassChipBtn(cats[i], MUTED);
             pill.setTextSize(13);
             pill.setPadding(dp(16), dp(8), dp(16), dp(8));
-            if (!sel) {
-                pill.setBackground(roundRect(SURFACE, 20, BORDER));
-            }
             LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-2, -2);
             plp.rightMargin = dp(8);
             pill.setLayoutParams(plp);
@@ -1189,7 +1230,7 @@ public class MainActivity extends Activity {
         LinearLayout inner = new LinearLayout(this);
         inner.setOrientation(LinearLayout.HORIZONTAL);
         inner.setGravity(Gravity.CENTER_VERTICAL);
-        inner.setBackground(roundRect(SURFACE, 18, selected ? activeAccent : BORDER));
+        inner.setBackground(GlassUi.glassCard(this, 18, selected ? activeAccent : 0x38FFFFFF));
         inner.setPadding(dp(16), dp(16), dp(16), dp(16));
 
         LinearLayout left = new LinearLayout(this);
@@ -1218,7 +1259,7 @@ public class MainActivity extends Activity {
             GradientDrawable gd = new GradientDrawable();
             gd.setShape(GradientDrawable.OVAL);
             gd.setColor(s);
-            gd.setStroke(dp(1), 0xFF3A3A40);
+            gd.setStroke(dp(1), 0x55FFFFFF);
             circle.setBackground(gd);
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(28), dp(28));
             slp.leftMargin = dp(6);
@@ -1233,7 +1274,7 @@ public class MainActivity extends Activity {
             tag.setTextColor(ThemeStore.contrastOn(activeAccent));
             tag.setTextSize(9);
             tag.setTypeface(null, Typeface.BOLD);
-            tag.setBackground(roundRect(activeAccent, 8, 0));
+            tag.setBackground(GlassUi.glassAccent(this, activeAccent, 8));
             tag.setPadding(dp(8), dp(2), dp(8), dp(2));
             FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
             flp.setMargins(0, dp(1), dp(12), 0);
@@ -1244,9 +1285,9 @@ public class MainActivity extends Activity {
         return outer;
     }
 
-    private void renderStudioSubTab(int accent) {
+    private void renderStudioSubTab() {
         TextView pLbl = new TextView(this);
-        pLbl.setText("LIVE WIDGET PREVIEW");
+        pLbl.setText("GLASS & COLOR STUDIO PREVIEW");
         pLbl.setTextColor(MUTED);
         pLbl.setTextSize(11);
         pLbl.setTypeface(null, Typeface.BOLD);
@@ -1255,26 +1296,176 @@ public class MainActivity extends Activity {
         pLbl.setLayoutParams(plp);
         this.contentContainer.addView(pLbl);
 
-        View aiPreview = WidgetCatalog.buildPreview(this, "aibar", false,
-                this.studioBg, this.studioSurface, this.studioAccent, this.studioText);
-        LinearLayout.LayoutParams ailp = new LinearLayout.LayoutParams(-1, -2);
-        ailp.bottomMargin = dp(10);
-        aiPreview.setLayoutParams(ailp);
-        this.contentContainer.addView(aiPreview);
+        // Backdrop behind studio preview so user sees widget transparency live!
+        FrameLayout previewStage = new FrameLayout(this);
+        GradientDrawable stageBg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{GlassUi.withAlpha(this.studioAccent, 120), 0xFF141824, 0xFF23132B}
+        );
+        stageBg.setCornerRadius(dp(20));
+        stageBg.setStroke(dp(1), 0x38FFFFFF);
+        previewStage.setBackground(stageBg);
+        previewStage.setPadding(dp(14), dp(14), dp(14), dp(14));
+        LinearLayout.LayoutParams stlp = new LinearLayout.LayoutParams(-1, -2);
+        stlp.bottomMargin = dp(14);
+        previewStage.setLayoutParams(stlp);
 
-        View clkPreview = WidgetCatalog.buildPreview(this, "clock", false,
-                this.studioBg, this.studioSurface, this.studioAccent, this.studioText);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, dp(110));
-        clp.bottomMargin = dp(16);
-        clkPreview.setLayoutParams(clp);
-        this.contentContainer.addView(clkPreview);
+        final LinearLayout stageCol = new LinearLayout(this);
+        stageCol.setOrientation(LinearLayout.VERTICAL);
+        refreshStudioPreviewInto(stageCol);
+        previewStage.addView(stageCol);
+        this.contentContainer.addView(previewStage);
+
+        // Opacity Card (SeekBar + Quick Glass Presets)
+        LinearLayout opCard = new LinearLayout(this);
+        opCard.setOrientation(LinearLayout.VERTICAL);
+        opCard.setBackground(GlassUi.glassCard(this, 16));
+        opCard.setPadding(dp(14), dp(12), dp(14), dp(12));
+        LinearLayout.LayoutParams oclp = new LinearLayout.LayoutParams(-1, -2);
+        oclp.bottomMargin = dp(10);
+        opCard.setLayoutParams(oclp);
+
+        LinearLayout opHdr = new LinearLayout(this);
+        opHdr.setOrientation(LinearLayout.HORIZONTAL);
+        TextView opTitle = new TextView(this);
+        opTitle.setText("Glass Opacity");
+        opTitle.setTextColor(Color.WHITE);
+        opTitle.setTextSize(13);
+        opTitle.setTypeface(null, Typeface.BOLD);
+        opTitle.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        final TextView opVal = new TextView(this);
+        opVal.setText(this.studioOpacity + "%");
+        opVal.setTextColor(this.studioAccent);
+        opVal.setTextSize(13);
+        opVal.setTypeface(null, Typeface.BOLD);
+        opHdr.addView(opTitle);
+        opHdr.addView(opVal);
+        opCard.addView(opHdr);
+
+        SeekBar sb = new SeekBar(this);
+        sb.setMax(85); // 15..100
+        sb.setProgress(Math.max(0, this.studioOpacity - 15));
+        LinearLayout.LayoutParams sblp = new LinearLayout.LayoutParams(-1, -2);
+        sblp.topMargin = dp(8);
+        sb.setLayoutParams(sblp);
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                studioOpacity = 15 + progress;
+                opVal.setText(studioOpacity + "%");
+                refreshStudioPreviewInto(stageCol);
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {}
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+        opCard.addView(sb);
+
+        LinearLayout opPresets = new LinearLayout(this);
+        opPresets.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams oplp = new LinearLayout.LayoutParams(-1, -2);
+        oplp.topMargin = dp(8);
+        opPresets.setLayoutParams(oplp);
+        int[] presetVals = {30, 55, 80, 100};
+        String[] presetLbls = {"Clear 30%", "Glass 55%", "Frost 80%", "Solid 100%"};
+        for (int i = 0; i < presetVals.length; i++) {
+            final int pv = presetVals[i];
+            boolean sel = Math.abs(this.studioOpacity - pv) <= 4;
+            TextView pBtn = sel
+                    ? accentBtn(presetLbls[i], this.studioAccent, ThemeStore.contrastOn(this.studioAccent))
+                    : glassChipBtn(presetLbls[i], Color.WHITE);
+            pBtn.setTextSize(11);
+            pBtn.setPadding(dp(6), dp(6), dp(6), dp(6));
+            pBtn.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, -2, 1f);
+            if (i < presetVals.length - 1) blp.rightMargin = dp(6);
+            pBtn.setLayoutParams(blp);
+            pBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    studioOpacity = pv;
+                    render();
+                }
+            });
+            opPresets.addView(pBtn);
+        }
+        opCard.addView(opPresets);
+        this.contentContainer.addView(opCard);
+
+        // Corner Roundness & Glass Border Rim
+        LinearLayout radCard = new LinearLayout(this);
+        radCard.setOrientation(LinearLayout.VERTICAL);
+        radCard.setBackground(GlassUi.glassCard(this, 16));
+        radCard.setPadding(dp(14), dp(12), dp(14), dp(12));
+        LinearLayout.LayoutParams rclp = new LinearLayout.LayoutParams(-1, -2);
+        rclp.bottomMargin = dp(10);
+        radCard.setLayoutParams(rclp);
+
+        LinearLayout radHdr = new LinearLayout(this);
+        radHdr.setOrientation(LinearLayout.HORIZONTAL);
+        radHdr.setGravity(Gravity.CENTER_VERTICAL);
+        TextView radTitle = new TextView(this);
+        radTitle.setText("Corner Roundness & Glass Rim");
+        radTitle.setTextColor(Color.WHITE);
+        radTitle.setTextSize(13);
+        radTitle.setTypeface(null, Typeface.BOLD);
+        radTitle.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView rimToggle = this.studioRim
+                ? accentBtn("Rim: ON", this.studioAccent, ThemeStore.contrastOn(this.studioAccent))
+                : glassChipBtn("Rim: OFF", MUTED);
+        rimToggle.setTextSize(11);
+        rimToggle.setPadding(dp(10), dp(5), dp(10), dp(5));
+        rimToggle.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                studioRim = !studioRim;
+                render();
+            }
+        });
+        radHdr.addView(radTitle);
+        radHdr.addView(rimToggle);
+        radCard.addView(radHdr);
+
+        LinearLayout radRow = new LinearLayout(this);
+        radRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rrlp = new LinearLayout.LayoutParams(-1, -2);
+        rrlp.topMargin = dp(10);
+        radRow.setLayoutParams(rrlp);
+        int[] radVals = {8, 16, 26, 34};
+        String[] radLbls = {"Sharp 8", "Soft 16", "Round 26", "Pill 34"};
+        for (int i = 0; i < radVals.length; i++) {
+            final int rv = radVals[i];
+            boolean sel = this.studioRadius == rv;
+            TextView rBtn = sel
+                    ? accentBtn(radLbls[i], this.studioAccent, ThemeStore.contrastOn(this.studioAccent))
+                    : glassChipBtn(radLbls[i], Color.WHITE);
+            rBtn.setTextSize(11);
+            rBtn.setPadding(dp(6), dp(7), dp(6), dp(7));
+            rBtn.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, -2, 1f);
+            if (i < radVals.length - 1) blp.rightMargin = dp(6);
+            rBtn.setLayoutParams(blp);
+            rBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    studioRadius = rv;
+                    render();
+                }
+            });
+            radRow.addView(rBtn);
+        }
+        radCard.addView(radRow);
+        this.contentContainer.addView(radCard);
 
         this.contentContainer.addView(studioPickerRow("Accent Color", STUDIO_ACCENTS, this.studioAccent, 0));
         this.contentContainer.addView(studioPickerRow("Widget Background", STUDIO_BGS, this.studioBg, 1));
         this.contentContainer.addView(studioPickerRow("Button / Tile Surface", STUDIO_SURFACES, this.studioSurface, 2));
         this.contentContainer.addView(studioPickerRow("Main Text Color", STUDIO_TEXTS, this.studioText, 3));
 
-        TextView applyBtn = pillButton("Apply Custom Colors to App & Widgets", this.studioAccent, ThemeStore.contrastOn(this.studioAccent));
+        TextView applyBtn = accentBtn("Apply Glass & Colors Everywhere", this.studioAccent, ThemeStore.contrastOn(this.studioAccent));
         applyBtn.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-1, dp(48));
         alp.topMargin = dp(8);
@@ -1282,18 +1473,37 @@ public class MainActivity extends Activity {
         applyBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                ThemeStore.applyCustom(MainActivity.this, studioAccent, studioBg, studioSurface, studioText);
-                Toast.makeText(MainActivity.this, "Custom colors applied everywhere", Toast.LENGTH_SHORT).show();
+                ThemeStore.applyCustom(MainActivity.this,
+                        studioAccent, studioBg, studioSurface, studioText,
+                        studioOpacity, studioRadius, studioRim);
+                Toast.makeText(MainActivity.this, "Glass theme applied to app & widgets", Toast.LENGTH_SHORT).show();
                 render();
             }
         });
         this.contentContainer.addView(applyBtn);
     }
 
+    private void refreshStudioPreviewInto(LinearLayout stageCol) {
+        stageCol.removeAllViews();
+        View aiPreview = WidgetCatalog.buildPreview(this, "aibar", false,
+                this.studioBg, this.studioSurface, this.studioAccent, this.studioText,
+                this.studioOpacity, this.studioRadius, this.studioRim);
+        LinearLayout.LayoutParams ailp = new LinearLayout.LayoutParams(-1, -2);
+        ailp.bottomMargin = dp(10);
+        aiPreview.setLayoutParams(ailp);
+        stageCol.addView(aiPreview);
+
+        View clkPreview = WidgetCatalog.buildPreview(this, "clock", false,
+                this.studioBg, this.studioSurface, this.studioAccent, this.studioText,
+                this.studioOpacity, this.studioRadius, this.studioRim);
+        clkPreview.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(104)));
+        stageCol.addView(clkPreview);
+    }
+
     private LinearLayout studioPickerRow(String label, int[] colors, int selected, final int slot) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(roundRect(SURFACE, 16, BORDER));
+        card.setBackground(GlassUi.glassCard(this, 16));
         card.setPadding(dp(14), dp(12), dp(14), dp(12));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
         clp.bottomMargin = dp(10);
@@ -1317,7 +1527,7 @@ public class MainActivity extends Activity {
             GradientDrawable gd = new GradientDrawable();
             gd.setShape(GradientDrawable.OVAL);
             gd.setColor(col);
-            gd.setStroke(dp(isSel ? 3 : 1), isSel ? Color.WHITE : 0xFF3E3E46);
+            gd.setStroke(dp(isSel ? 3 : 1), isSel ? Color.WHITE : 0x55FFFFFF);
             dot.setBackground(gd);
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(32), dp(32));
             dlp.rightMargin = dp(8);
@@ -1353,7 +1563,7 @@ public class MainActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.setBackground(roundRect(SURFACE, 24, BORDER));
+        box.setBackground(GlassUi.glassModal(this, 24));
         box.setPadding(dp(18), dp(18), dp(18), dp(18));
 
         TextView title = new TextView(this);
@@ -1373,7 +1583,10 @@ public class MainActivity extends Activity {
         box.addView(sub);
 
         FrameLayout qrFrame = new FrameLayout(this);
-        qrFrame.setBackground(roundRect(configured ? Color.WHITE : SURFACE_ALT, 16, 0));
+        GradientDrawable qbg = new GradientDrawable();
+        qbg.setColor(configured ? Color.WHITE : 0x552A2A32);
+        qbg.setCornerRadius(dp(16));
+        qrFrame.setBackground(qbg);
         qrFrame.setPadding(dp(10), dp(10), dp(10), dp(10));
         qrFrame.setLayoutParams(new LinearLayout.LayoutParams(dp(210), dp(210)));
 
@@ -1415,7 +1628,7 @@ public class MainActivity extends Activity {
             amtInput.setLayoutParams(ailp);
             amtRow.addView(amtInput);
 
-            TextView applyBtn = pillButton("Apply", accent, onAccent);
+            TextView applyBtn = accentBtn("Apply", accent, onAccent);
             applyBtn.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -1431,7 +1644,7 @@ public class MainActivity extends Activity {
             amtRow.addView(applyBtn);
             box.addView(amtRow);
 
-            TextView copyBtn = pillButton("Copy UPI Link", SURFACE_ALT, Color.WHITE);
+            TextView copyBtn = glassChipBtn("Copy UPI Link", Color.WHITE);
             copyBtn.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams cblp = new LinearLayout.LayoutParams(-1, dp(44));
             cblp.topMargin = dp(12);
@@ -1449,7 +1662,7 @@ public class MainActivity extends Activity {
             });
             box.addView(copyBtn);
         } else {
-            TextView cfgBtn = pillButton("Configure UPI", accent, onAccent);
+            TextView cfgBtn = accentBtn("Configure UPI", accent, onAccent);
             cfgBtn.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams cflp = new LinearLayout.LayoutParams(-1, dp(44));
             cflp.topMargin = dp(14);
@@ -1479,7 +1692,7 @@ public class MainActivity extends Activity {
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(roundRect(SURFACE, 22, BORDER));
+        box.setBackground(GlassUi.glassModal(this, 22));
         box.setPadding(dp(20), dp(20), dp(20), dp(20));
 
         TextView title = new TextView(this);
@@ -1507,7 +1720,7 @@ public class MainActivity extends Activity {
         saveBtn.setText("SAVE");
         saveBtn.setTextColor(ThemeStore.contrastOn(accent));
         saveBtn.setTypeface(null, Typeface.BOLD);
-        saveBtn.setBackground(roundRect(accent, 22, 0));
+        saveBtn.setBackground(GlassUi.glassAccent(this, accent, 22));
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, dp(46));
         slp.topMargin = dp(16);
         saveBtn.setLayoutParams(slp);
@@ -1562,7 +1775,7 @@ public class MainActivity extends Activity {
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(roundRect(SURFACE, 22, BORDER));
+        box.setBackground(GlassUi.glassModal(this, 22));
         box.setPadding(dp(20), dp(20), dp(20), dp(20));
 
         TextView title = new TextView(this);
@@ -1573,7 +1786,7 @@ public class MainActivity extends Activity {
         box.addView(title);
 
         TextView body = new TextView(this);
-        body.setText("• 7 Live Home-Screen Widgets (AI Bar, AI Folder, AI Dock 5, UPI Pay Keypad, Personal QR, Clock Hybrid, Habit Streak)\n• Dynamic Themes & Color Studio syncing app + widgets\n• Procedural HD Wallpapers (Home / Lock / Both)\n• Automatic GitHub OTA Updater (1-tap updates)");
+        body.setText("• Glassmorphism UI across cards, buttons & floating dock\n• Studio Glass Opacity, Corner Roundness & Rim controls\n• New Photo Frame Widget (Square & Circle frames from Gallery)\n• 6 new HD Spider-Man & One Piece wallpapers + 4 AMOLED\n• 8 Home-Screen Widgets + GitHub OTA Updater");
         body.setTextColor(MUTED);
         body.setTextSize(13);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, -2);
@@ -1581,7 +1794,7 @@ public class MainActivity extends Activity {
         body.setLayoutParams(blp);
         box.addView(body);
 
-        TextView okBtn = pillButton("Close", accent, ThemeStore.contrastOn(accent));
+        TextView okBtn = accentBtn("Close", accent, ThemeStore.contrastOn(accent));
         okBtn.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-1, dp(44));
         olp.topMargin = dp(16);
@@ -1609,7 +1822,7 @@ public class MainActivity extends Activity {
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(roundRect(SURFACE, 22, BORDER));
+        box.setBackground(GlassUi.glassModal(this, 22));
         box.setPadding(dp(20), dp(20), dp(20), dp(20));
 
         TextView title = new TextView(this);
@@ -1628,7 +1841,7 @@ public class MainActivity extends Activity {
         body.setLayoutParams(blp);
         box.addView(body);
 
-        TextView okBtn = pillButton("Got it", accent, ThemeStore.contrastOn(accent));
+        TextView okBtn = accentBtn("Got it", accent, ThemeStore.contrastOn(accent));
         okBtn.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-1, dp(44));
         olp.topMargin = dp(16);
@@ -1677,7 +1890,7 @@ public class MainActivity extends Activity {
         empty.setOrientation(LinearLayout.VERTICAL);
         empty.setGravity(Gravity.CENTER);
         empty.setPadding(dp(24), dp(36), dp(24), dp(36));
-        empty.setBackground(roundRect(SURFACE, 18, BORDER));
+        empty.setBackground(GlassUi.glassCard(this, 18));
         TextView msg = new TextView(this);
         msg.setText(msgText);
         msg.setTextColor(MUTED);
@@ -1697,32 +1910,72 @@ public class MainActivity extends Activity {
         et.setSingleLine(true);
         et.setFilters(new InputFilter[]{new InputFilter.LengthFilter(maxLen)});
         et.setPadding(dp(14), dp(12), dp(14), dp(12));
-        et.setBackground(roundRect(SURFACE_ALT, 12, 0));
+        et.setBackground(GlassUi.glassChip(this, 12));
         return et;
     }
 
-    private TextView pillButton(String text, int bgColor, int textColor) {
+    private TextView glassChipBtn(String text, int textColor) {
         TextView tv = new TextView(this);
         tv.setText(text);
         tv.setTextColor(textColor);
         tv.setTextSize(14);
         tv.setTypeface(null, Typeface.BOLD);
         tv.setPadding(dp(16), dp(10), dp(16), dp(10));
-        tv.setBackground(roundRect(bgColor, 22, 0));
+        tv.setBackground(GlassUi.glassChip(this, 22));
         return tv;
     }
 
-    private GradientDrawable roundRect(int color, int radiusDp, int strokeColor) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(dp(radiusDp));
-        if (strokeColor != 0) {
-            d.setStroke(dp(1), strokeColor);
-        }
-        return d;
+    private TextView accentBtn(String text, int accent, int textColor) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(textColor);
+        tv.setTextSize(14);
+        tv.setTypeface(null, Typeface.BOLD);
+        tv.setPadding(dp(16), dp(10), dp(16), dp(10));
+        tv.setBackground(GlassUi.glassAccent(this, accent, 22));
+        return tv;
     }
 
     private int dp(int v) {
-        return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+        return GlassUi.dp(this, v);
+    }
+
+    private static final class GlassBackdrop extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int accent = 0xFFFBBF24;
+
+        GlassBackdrop(Context c) {
+            super(c);
+        }
+
+        void setAccent(int c) {
+            if (this.accent != c) {
+                this.accent = c;
+                invalidate();
+            }
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0 || h <= 0) return;
+
+            paint.setShader(new LinearGradient(0, 0, w, h, 0xFF07070A, 0xFF0C0D12, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, w, h, paint);
+
+            int r = Color.red(this.accent);
+            int g = Color.green(this.accent);
+            int b = Color.blue(this.accent);
+
+            paint.setShader(new RadialGradient(w * 0.85f, h * 0.14f, w * 0.65f,
+                    Color.argb(56, r, g, b), 0x00000000, Shader.TileMode.CLAMP));
+            canvas.drawCircle(w * 0.85f, h * 0.14f, w * 0.65f, paint);
+
+            paint.setShader(new RadialGradient(w * 0.25f, h * 0.88f, w * 0.72f,
+                    Color.argb(48, r, g, b), 0x00000000, Shader.TileMode.CLAMP));
+            canvas.drawCircle(w * 0.25f, h * 0.88f, w * 0.72f, paint);
+            paint.setShader(null);
+        }
     }
 }

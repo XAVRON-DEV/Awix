@@ -2,6 +2,8 @@ package in.awais.awix;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.Typeface;
@@ -12,6 +14,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -40,20 +43,26 @@ public final class WidgetCatalog {
             new WidgetDef("cqr", "Personal QR Code", "2×2  FREE", "Pay", false, CompactQrWidget.class),
             new WidgetDef("clock", "Clock Hybrid", "2×2  FREE", "Tools", false, ClockWidget.class),
             new WidgetDef("aibar", "AI Bar", "4×1  FREE", "Ai", true, AiBarWidget.class),
+            new WidgetDef("photo", "Photo Frame", "2×2  FREE", "Tools", false, PhotoFrameWidget.class),
             new WidgetDef("aifolder", "AI Folder 2×2", "2×2  FREE", "Ai", false, AiFolderWidget.class),
-            new WidgetDef("qrfull", "UPI Pay Keypad", "2×3  FREE", "Pay", false, QrWidget.class),
+            new WidgetDef("qrfull", "UPI Pay Keypad", "2×3  FREE", "Pay", true, QrWidget.class),
             new WidgetDef("aidock", "AI Dock 5", "4×1  FREE", "Ai", true, AiDockWidget.class)
     };
 
     public static View buildPreview(Context c, String widgetId, boolean large) {
-        int bg = ThemeStore.widgetBg(c);
-        int surface = ThemeStore.surface(c);
-        int accent = ThemeStore.accent(c);
-        int text = ThemeStore.text(c);
-        return buildPreview(c, widgetId, large, bg, surface, accent, text);
+        return buildPreview(c, widgetId, large,
+                ThemeStore.widgetBg(c),
+                ThemeStore.surface(c),
+                ThemeStore.accent(c),
+                ThemeStore.text(c),
+                ThemeStore.opacityPct(c),
+                ThemeStore.radiusDp(c),
+                ThemeStore.glassRim(c));
     }
 
-    public static View buildPreview(Context c, String widgetId, boolean large, int bg, int surface, int accent, int text) {
+    public static View buildPreview(Context c, String widgetId, boolean large,
+                                    int bg, int surface, int accent, int text,
+                                    int opacityPct, int radiusDp, boolean glassRim) {
         float d = c.getResources().getDisplayMetrics().density;
         SharedPreferences prefs = c.getSharedPreferences("qr", 0);
         String upiId = prefs.getString("id", "");
@@ -61,12 +70,46 @@ public final class WidgetCatalog {
         boolean configured = !upiId.isEmpty();
         int onAccent = ThemeStore.contrastOn(accent);
 
+        int alpha = Math.max(35, Math.min(255, Math.round(opacityPct * 2.55f)));
+        int previewRadius = Math.round(Math.max(6, Math.round(radiusDp * 0.65f)) * d);
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setColor(GlassUi.withAlpha(bg, alpha));
+        cardBg.setCornerRadius(previewRadius);
+        if (glassRim) {
+            cardBg.setStroke(Math.max(1, Math.round(d)), 0x45FFFFFF);
+        }
+
         LinearLayout frame = new LinearLayout(c);
         frame.setOrientation(LinearLayout.VERTICAL);
         frame.setGravity(Gravity.CENTER);
-        frame.setBackground(roundRect(bg, Math.round(16 * d)));
+        frame.setBackground(cardBg);
         int pad = Math.round((large ? 14 : 10) * d);
         frame.setPadding(pad, pad, pad, pad);
+
+        if (widgetId.equals("photo")) {
+            File f = PhotoFrameWidget.photoFile(c);
+            if (f.exists()) {
+                Bitmap raw = BitmapFactory.decodeFile(f.getAbsolutePath());
+                if (raw != null) {
+                    boolean circle = prefs.getBoolean("photo_circle", false);
+                    boolean accFrame = prefs.getBoolean("photo_accent_frame", true);
+                    int sz = Math.round((large ? 150 : 106) * d);
+                    ImageView iv = new ImageView(c);
+                    iv.setImageBitmap(PhotoFrameWidget.buildFramedBitmap(c, raw, circle, accFrame, sz));
+                    iv.setLayoutParams(new LinearLayout.LayoutParams(sz, sz));
+                    frame.addView(iv);
+                    return frame;
+                }
+            }
+            TextView ph = new TextView(c);
+            ph.setText("Tap to add\nphoto");
+            ph.setTextColor(accent);
+            ph.setTextSize(large ? 14 : 11);
+            ph.setTypeface(null, Typeface.BOLD);
+            ph.setGravity(Gravity.CENTER);
+            frame.addView(ph);
+            return frame;
+        }
 
         if (widgetId.equals("habit")) {
             LinearLayout row = new LinearLayout(c);
@@ -202,18 +245,18 @@ public final class WidgetCatalog {
             TextView lbl = new TextView(c);
             lbl.setText(name + "  ⚙");
             lbl.setTextColor(accent);
-            lbl.setTextSize(large ? 13 : 9);
+            lbl.setTextSize(large ? 13 : 10);
             lbl.setTypeface(null, Typeface.BOLD);
             frame.addView(lbl);
 
             FrameLayout qrBox = new FrameLayout(c);
-            qrBox.setBackground(roundRect(configured ? Color.WHITE : surface, Math.round(8 * d)));
-            int qsz = Math.round((large ? 116 : 62) * d);
+            qrBox.setBackground(roundRect(configured ? Color.WHITE : surface, Math.round(10 * d)));
+            int qsz = Math.round((large ? 116 : 86) * d);
             LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(qsz, qsz);
-            qlp.topMargin = Math.round(4 * d);
-            qlp.bottomMargin = Math.round(4 * d);
+            qlp.topMargin = Math.round(5 * d);
+            qlp.bottomMargin = Math.round(5 * d);
             qrBox.setLayoutParams(qlp);
-            qrBox.setPadding(Math.round(3 * d), Math.round(3 * d), Math.round(3 * d), Math.round(3 * d));
+            qrBox.setPadding(Math.round(4 * d), Math.round(4 * d), Math.round(4 * d), Math.round(4 * d));
             if (configured) {
                 ImageView iv = new ImageView(c);
                 iv.setImageBitmap(QrWidget.bitmap(Upi.link(upiId, name, "")));
@@ -222,7 +265,7 @@ public final class WidgetCatalog {
                 TextView ph = new TextView(c);
                 ph.setText("Tap to\nconfigure");
                 ph.setTextColor(accent);
-                ph.setTextSize(large ? 11 : 8);
+                ph.setTextSize(large ? 12 : 10);
                 ph.setTypeface(null, Typeface.BOLD);
                 ph.setGravity(Gravity.CENTER);
                 qrBox.addView(ph, new FrameLayout.LayoutParams(-1, -1));
@@ -232,31 +275,31 @@ public final class WidgetCatalog {
             TextView amt = new TextView(c);
             amt.setText(configured ? "Enter Amount" : "Tap to configure");
             amt.setTextColor(text);
-            amt.setTextSize(large ? 13 : 9);
+            amt.setTextSize(large ? 13 : 11);
             amt.setTypeface(null, Typeface.BOLD);
             frame.addView(amt);
 
             String[][] rows = large
                     ? new String[][]{{"1", "2", "3", "⌫"}, {"4", "5", "6", "C"}, {"7", "8", "9", "."}, {"00", "0", "✓"}}
-                    : new String[][]{{"1", "2", "3", "⌫"}, {"00", "0", "✓"}};
-            int kw = Math.round((large ? 164 : 112) * d);
-            int kh = Math.round((large ? 22 : 14) * d);
+                    : new String[][]{{"1", "2", "3", "⌫"}, {"4", "5", "6", "C"}, {"00", "0", "✓"}};
+            int kw = Math.round((large ? 174 : 186) * d);
+            int kh = Math.round((large ? 22 : 18) * d);
             for (String[] r : rows) {
                 LinearLayout kr = new LinearLayout(c);
                 kr.setOrientation(LinearLayout.HORIZONTAL);
                 LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(kw, kh);
-                klp.topMargin = Math.round(2 * d);
+                klp.topMargin = Math.round(3 * d);
                 kr.setLayoutParams(klp);
                 for (String k : r) {
                     boolean ok = k.equals("✓");
                     TextView kt = new TextView(c);
                     kt.setText(k);
                     kt.setGravity(Gravity.CENTER);
-                    kt.setTextSize(large ? 10 : 7);
+                    kt.setTextSize(large ? 10 : 9);
                     kt.setTextColor(ok ? onAccent : text);
-                    kt.setBackground(roundRect(ok ? accent : surface, Math.round(6 * d)));
+                    kt.setBackground(roundRect(ok ? accent : surface, Math.round(7 * d)));
                     LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0, -1, ok ? 2f : 1f);
-                    cell.setMargins(Math.round(1 * d), 0, Math.round(1 * d), 0);
+                    cell.setMargins(Math.round(1.5f * d), 0, Math.round(1.5f * d), 0);
                     kt.setLayoutParams(cell);
                     kr.addView(kt);
                 }

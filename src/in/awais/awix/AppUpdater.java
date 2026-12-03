@@ -135,7 +135,7 @@ public final class AppUpdater {
 
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(roundRect(0xFF1C1C1F, Math.round(22 * d), 0xFF2C2C2E, d));
+        box.setBackground(GlassUi.glassModal(a, 22));
         int p = Math.round(20 * d);
         box.setPadding(p, p, p, p);
 
@@ -211,7 +211,7 @@ public final class AppUpdater {
 
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(roundRect(0xFF1C1C1F, Math.round(20 * d), 0xFF2C2C2E, d));
+        box.setBackground(GlassUi.glassModal(a, 20));
         int p = Math.round(20 * d);
         box.setPadding(p, p, p, p);
 
@@ -350,7 +350,7 @@ public final class AppUpdater {
 
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(roundRect(0xFF1C1C1F, Math.round(20 * d), 0xFF2C2C2E, d));
+        box.setBackground(GlassUi.glassModal(a, 20));
         int p = Math.round(20 * d);
         box.setPadding(p, p, p, p);
 

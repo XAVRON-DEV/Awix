@@ -32,7 +32,7 @@ public class QrWidget extends AppWidgetProvider {
         int text = ThemeStore.text(context);
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_qr);
-        ThemeStore.tint(views, R.id.bg_img, bg);
+        ThemeStore.applyCard(context, views, R.id.bg_img, R.id.bg_rim);
         views.setTextColor(R.id.name, accent);
         views.setTextColor(R.id.amount, text);
         views.setTextViewText(R.id.name, name + "  ⚙");

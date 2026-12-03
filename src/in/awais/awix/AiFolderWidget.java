@@ -18,7 +18,7 @@ public class AiFolderWidget extends AppWidgetProvider {
         int text = ThemeStore.text(context);
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_ai_folder);
-        ThemeStore.tint(views, R.id.aif_bg, bg);
+        ThemeStore.applyCard(context, views, R.id.aif_bg, R.id.aif_rim);
 
         int[] tiles = {R.id.aif_tile0, R.id.aif_tile1, R.id.aif_tile2, R.id.aif_tile3};
         int[] icons = {R.id.aif_ico0, R.id.aif_ico1, R.id.aif_ico2, R.id.aif_ico3};

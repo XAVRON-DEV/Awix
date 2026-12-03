@@ -36,11 +36,7 @@ public class EditActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(pad, pad, pad, pad);
         root.setMinimumWidth(dp(300));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF1C1C1F);
-        bg.setCornerRadius(dp(20));
-        bg.setStroke(dp(1), 0xFF2C2C2E);
-        root.setBackground(bg);
+        root.setBackground(GlassUi.glassModal(this, 22));
 
         TextView title = new TextView(this);
         title.setText("UPI Setup");
@@ -59,10 +55,7 @@ public class EditActivity extends Activity {
         saveBtn.setText("SAVE");
         saveBtn.setTextColor(ThemeStore.contrastOn(accent));
         saveBtn.setTypeface(null, Typeface.BOLD);
-        GradientDrawable btnBg = new GradientDrawable();
-        btnBg.setColor(accent);
-        btnBg.setCornerRadius(dp(22));
-        saveBtn.setBackground(btnBg);
+        saveBtn.setBackground(GlassUi.glassAccent(this, accent, 22));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(46));
         lp.topMargin = dp(16);
         saveBtn.setLayoutParams(lp);

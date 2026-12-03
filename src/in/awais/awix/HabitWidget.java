@@ -76,7 +76,7 @@ public class HabitWidget extends AppWidgetProvider {
         int text = ThemeStore.text(context);
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_habit);
-        ThemeStore.tint(views, R.id.hab_bg, bg);
+        ThemeStore.applyCard(context, views, R.id.hab_bg, R.id.hab_rim);
         views.setTextColor(R.id.hab_title, text);
         views.setTextColor(R.id.hab_streak, accent);
 

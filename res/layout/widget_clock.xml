@@ -11,6 +11,13 @@
         android:scaleType="fitXY"
         android:src="@drawable/shape_round_26" />
 
+    <ImageView
+        android:id="@+id/clk_rim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/rim_round_26" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"

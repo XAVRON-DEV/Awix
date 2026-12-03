@@ -63,6 +63,22 @@ public final class ThemeStore {
         return prefs(c).getInt("theme_text", THEMES[0].text);
     }
 
+    public static int opacityPct(Context c) {
+        return prefs(c).getInt("theme_opacity", 82);
+    }
+
+    public static int opacityAlpha(Context c) {
+        return Math.max(35, Math.min(255, Math.round(opacityPct(c) * 2.55f)));
+    }
+
+    public static int radiusDp(Context c) {
+        return prefs(c).getInt("theme_radius", 26);
+    }
+
+    public static boolean glassRim(Context c) {
+        return prefs(c).getBoolean("theme_rim", true);
+    }
+
     public static int contrastOn(int color) {
         double lum = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0;
         return lum > 0.58 ? 0xFF000000 : 0xFFFFFFFF;
@@ -79,13 +95,31 @@ public final class ThemeStore {
         refreshAllWidgets(c);
     }
 
-    public static void applyCustom(Context c, int accent, int bg, int surface, int text) {
+    public static void applyCustom(Context c, int accent, int bg, int surface, int text, int opacityPct, int radiusDp, boolean glassRim) {
         prefs(c).edit()
                 .putString("theme_id", "custom")
                 .putInt("theme_accent", accent)
                 .putInt("theme_bg", bg)
                 .putInt("theme_surface", surface)
                 .putInt("theme_text", text)
+                .putInt("theme_opacity", Math.max(15, Math.min(100, opacityPct)))
+                .putInt("theme_radius", radiusDp)
+                .putBoolean("theme_rim", glassRim)
+                .apply();
+        refreshAllWidgets(c);
+    }
+
+    public static void resetAll(Context c) {
+        ThemeDef t = THEMES[0];
+        prefs(c).edit()
+                .putString("theme_id", t.id)
+                .putInt("theme_accent", t.accent)
+                .putInt("theme_bg", t.bg)
+                .putInt("theme_surface", t.surface)
+                .putInt("theme_text", t.text)
+                .putInt("theme_opacity", 82)
+                .putInt("theme_radius", 26)
+                .putBoolean("theme_rim", true)
                 .apply();
         refreshAllWidgets(c);
     }
@@ -98,6 +132,36 @@ public final class ThemeStore {
         AiBarWidget.refresh(c);
         AiFolderWidget.refresh(c);
         AiDockWidget.refresh(c);
+        PhotoFrameWidget.refresh(c);
+    }
+
+    public static void applyCard(Context c, RemoteViews views, int bgId, int rimId) {
+        int rad = radiusDp(c);
+        int bgRes = R.drawable.shape_round_26;
+        int rimRes = R.drawable.rim_round_26;
+        if (rad <= 10) {
+            bgRes = R.drawable.shape_round_8;
+            rimRes = R.drawable.rim_round_8;
+        } else if (rad <= 18) {
+            bgRes = R.drawable.shape_round_16;
+            rimRes = R.drawable.rim_round_16;
+        } else if (rad >= 30) {
+            bgRes = R.drawable.shape_round_34;
+            rimRes = R.drawable.rim_round_34;
+        }
+
+        views.setImageViewResource(bgId, bgRes);
+        tint(views, bgId, widgetBg(c));
+        views.setInt(bgId, "setImageAlpha", opacityAlpha(c));
+
+        if (glassRim(c)) {
+            views.setViewVisibility(rimId, 0);
+            views.setImageViewResource(rimId, rimRes);
+            tint(views, rimId, 0xFFFFFFFF);
+            views.setInt(rimId, "setImageAlpha", 72);
+        } else {
+            views.setViewVisibility(rimId, 8);
+        }
     }
 
     public static void tint(RemoteViews views, int viewId, int color) {

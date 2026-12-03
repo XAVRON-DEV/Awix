@@ -18,7 +18,7 @@ public class AiDockWidget extends AppWidgetProvider {
         int text = ThemeStore.text(context);
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_ai_dock);
-        ThemeStore.tint(views, R.id.aid_bg, bg);
+        ThemeStore.applyCard(context, views, R.id.aid_bg, R.id.aid_rim);
 
         int[] tiles = {R.id.aid_tile0, R.id.aid_tile1, R.id.aid_tile2, R.id.aid_tile3, R.id.aid_tile4};
         int[] icons = {R.id.aid_ico0, R.id.aid_ico1, R.id.aid_ico2, R.id.aid_ico3, R.id.aid_ico4};
